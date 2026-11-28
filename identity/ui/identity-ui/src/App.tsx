@@ -1,12 +1,33 @@
-import './App.css'
+import { ThemeProvider as MuiThemeProvider } from '@mui/material/styles';
+import CssBaseline from '@mui/material/CssBaseline';
+import { useMemo } from 'react';
+import { ThemeProvider } from './theme/ThemeProvider';
+import { useTheme } from './theme/ThemeContext';
+import { createAppTheme } from './theme/defaultTheme';
+import MainRoutes from './routes/MainRoutes';
+import { BrowserRouter } from 'react-router-dom';
+import './App.css';
 
-function App() {
+function ThemedApp() {
+  const { theme } = useTheme();
+  const muiTheme = useMemo(() => createAppTheme(theme), [theme]);
 
   return (
-    <>
-      <h1>Identity Dash</h1>
-    </>
-  )
+    <MuiThemeProvider theme={muiTheme}>
+      <CssBaseline />
+      <BrowserRouter>
+        <MainRoutes />
+      </BrowserRouter>
+    </MuiThemeProvider>
+  );
 }
 
-export default App
+function App() {
+  return (
+    <ThemeProvider>
+      <ThemedApp />
+    </ThemeProvider>
+  );
+}
+
+export default App;
