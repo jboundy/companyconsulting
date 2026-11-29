@@ -3,6 +3,7 @@
 import type { RouteObject } from 'react-router-dom';
 import { lazy } from 'react';
 const Login = lazy(() => import('../features/account/login/pages/Login'));
+const CreateAccount = lazy(() => import('../features/account/create/pages/CreateAccount'));
 
 export const AccountRoutes: RouteObject[] = [
   {
@@ -12,6 +13,10 @@ export const AccountRoutes: RouteObject[] = [
         path: 'login',
         element: <Login />,
       },
+      {
+        path: 'createAccount',
+        element: <CreateAccount />
+      }
     ],
   },
 ];

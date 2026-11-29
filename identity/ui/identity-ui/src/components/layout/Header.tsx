@@ -22,7 +22,7 @@ export default function Header({ onDrawerToggle }: HeaderProps) {
         </IconButton>
 
         <Typography variant="h6" noWrap component="div" sx={{ flexGrow: 1 }}>
-          My App Dashboard
+          Account Portal
         </Typography>
         <IconButton onClick={toggleTheme} color="inherit" aria-label="toggle theme">
           {theme === 'dark' ? <Brightness7Icon /> : <Brightness4Icon />}
