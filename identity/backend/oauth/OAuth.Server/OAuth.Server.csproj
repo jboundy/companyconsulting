@@ -11,13 +11,13 @@
     <PackageReference Include="FastEndpoints.Security" Version="9.0.0" />
     <PackageReference Include="Marten" Version="9.64.0" />
     <PackageReference Include="Marten.AspNetCore" Version="9.64.0" />
-    <PackageReference Include="Microsoft.AspNetCore.Authentication.Facebook" Version="11.0.0" />
-    <PackageReference Include="Microsoft.AspNetCore.Authentication.Google" Version="11.0.0" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.Facebook" Version="10.0.15" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.Google" Version="10.0.15" />
     <PackageReference Include="OpenIddict.Validation.AspNetCore" Version="7.10.0" />
     <PackageReference Include="WolverineFx" Version="6.66.1" />
     <PackageReference Include="WolverineFx.Marten" Version="6.66.1" />
     <PackageReference Include="WolverineFx.RuntimeCompilation" Version="6.66.1" />
-    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.0" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.15" />
     <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" Version="8.23.0" />
     <PackageReference Include="OpenIddict.Core" Version="7.10.0" />
     <PackageReference Include="OpenIddict.Server" Version="7.10.0" />
