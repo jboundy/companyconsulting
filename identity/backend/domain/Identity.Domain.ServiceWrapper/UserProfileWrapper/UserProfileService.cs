@@ -8,7 +8,7 @@ using Identity.Domain.Models;
 
 namespace Identity.Domain.ServiceWrapper.UserProfileWrapper
 {
-    public class UserProfileService(IIdentityContext context)
+    public class UserProfileService(IIdentityContext context) : IUserProfileService
     {
         public async Task<OperationResult> CreateUserProfileAsync(UserProfile entity, CancellationToken ct)
         {
