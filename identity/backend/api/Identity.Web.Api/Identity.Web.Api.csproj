@@ -8,8 +8,8 @@
 
   <ItemGroup>
     <PackageReference Include="FastEndpoints" Version="9.0.0" />
-    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.3" />
-    <PackageReference Include="WolverineFx" Version="6.64.2" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.0" />
+    <PackageReference Include="WolverineFx" Version="6.66.1" />
   </ItemGroup>
 
   <ItemGroup>

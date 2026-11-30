@@ -8,6 +8,6 @@
 
 
   <ItemGroup>
-    <PackageReference Include="WolverineFx.Marten" Version="6.44.0" />
+    <PackageReference Include="WolverineFx.Marten" Version="6.66.1" />
   </ItemGroup>
 </Project>
