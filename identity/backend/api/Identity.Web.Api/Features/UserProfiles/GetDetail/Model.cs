@@ -2,7 +2,7 @@ using FastEndpoints;
 using FluentValidation;
 using Identity.Domain.Models;
 
-namespace Identity.Web.Api.Features.UserProfile.GetDetail
+namespace Identity.Web.Api.Features.UserProfiles.GetDetail
 {
     public sealed class Request
     {

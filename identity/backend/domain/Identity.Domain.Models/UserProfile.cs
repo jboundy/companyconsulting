@@ -8,6 +8,6 @@ namespace Identity.Domain.Models
         public string? DisplayName { get; set; }
         public Locale Locale { get; set; } = Locale.Default;
         public TimeZoneStruct TimeZone { get; set; } = TimeZoneStruct.Default;
-        public required UserPreferences Preferences { get; set; }
+        public UserPreferences Preferences { get; set; } = new UserPreferences();
     }
 }

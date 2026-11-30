@@ -3,10 +3,10 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 
-namespace Identity.Web.Api.Features.UserProfile.GetList
+namespace Identity.Web.Api.Features.UserProfiles.Edit
 {
-    public class Endpoint
+    public class Handler
     {
-        
+
     }
 }

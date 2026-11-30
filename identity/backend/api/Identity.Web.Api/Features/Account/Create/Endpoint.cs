@@ -2,12 +2,14 @@ using FastEndpoints;
 using Identity.Domain.Models;
 using Identity.Domain.ServiceWrapper;
 using Microsoft.AspNetCore.Identity;
+using Wolverine;
 
 namespace Identity.Web.Api.Features.Account.Create
 {
-    public class Endpoint(UserManager<DomainUser> userManager) : Endpoint<Request, Response, CreateDomainUserMapper>
+    public class Endpoint(UserManager<DomainUser> userManager, IMessageBus messageBus) : Endpoint<Request, Response, CreateDomainUserMapper>
     {
         private readonly UserManager<DomainUser> _userManager = userManager;
+        private readonly IMessageBus _messageBus = messageBus;
 
         public override void Configure()
         {
@@ -37,8 +39,18 @@ namespace Identity.Web.Api.Features.Account.Create
                 await Send.ResponseAsync(response, 400, ct);
                 return;
             }
-            response.Result = OperationResult.Success();
-            await Send.OkAsync(response, ct);
+
+            var userProfileCreateCommand = new UserProfiles.Create.Command(Convert.ToInt32(newUser.Id), req.FirstName, req.LastName);
+            var userProfileCreateResponse = await _messageBus.InvokeAsync<Response>(userProfileCreateCommand, ct);
+
+            if (userProfileCreateResponse?.Result is not { IsSuccess: true })
+            {
+                await _userManager.DeleteAsync(newUser);
+                await Send.ResponseAsync(userProfileCreateResponse, 400, ct);
+                return;
+            }
+
+            await Send.OkAsync(null, ct);
         }
     }
 }

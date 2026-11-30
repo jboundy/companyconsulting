@@ -6,4 +6,8 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\Identity.Domain.Models\Identity.Domain.Models.csproj" />
+  </ItemGroup>
+
 </Project>

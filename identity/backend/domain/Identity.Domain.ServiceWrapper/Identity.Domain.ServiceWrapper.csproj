@@ -7,6 +7,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\Identity.Domain.BusinessLogic\Identity.Domain.BusinessLogic.csproj" />
     <ProjectReference Include="..\Identity.Domain.DataAccess\Identity.Domain.DataAccess.csproj" />
     <ProjectReference Include="..\Identity.Domain.Models\Identity.Domain.Models.csproj" />
   </ItemGroup>

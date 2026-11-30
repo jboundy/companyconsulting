@@ -6,6 +6,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 
 const createAccountSchema = z.object({
     username: z.string().min(1, 'Username is required'),
+    firstName: z.string().min(3, 'First Name is required'),
+    lastName: z.string().min(3, 'Last Name is required'),
     password: z.string().min(8, 'Password must be at least 8 characters'),
     email: z.email('Enter a valid email address').or(z.literal('')),
     phoneNumber: z
@@ -27,6 +29,8 @@ export default function UserNamePasswordForm() {
         resolver: zodResolver(createAccountSchema),
         defaultValues: {
             username: '',
+            firstName: '',
+            lastName: '',
             password: '',
             email: '',
             phoneNumber: ''
@@ -54,6 +58,20 @@ export default function UserNamePasswordForm() {
                         name="username"
                         control={control}
                         render={({ field }) => <TextField {...field} fullWidth label="Username" variant="standard" error={!!errors.username} helperText={errors.username?.message} />}
+                    />
+                </Grid>
+                <Grid size={{ xs: 6 }}>
+                    <Controller
+                        name="firstName"
+                        control={control}
+                        render={({ field }) => <TextField {...field} fullWidth label="First Name" variant="standard" error={!!errors.firstName} helperText={errors.firstName?.message} />}
+                    />
+                </Grid>
+                <Grid size={{ xs: 6 }}>
+                    <Controller
+                        name="lastName"
+                        control={control}
+                        render={({ field }) => <TextField {...field} fullWidth label="Last Name" variant="standard" error={!!errors.lastName} helperText={errors.lastName?.message} />}
                     />
                 </Grid>
                 <Grid size={{ xs: 12 }}>
