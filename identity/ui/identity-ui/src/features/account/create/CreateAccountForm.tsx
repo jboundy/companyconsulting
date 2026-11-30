@@ -7,7 +7,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 const createAccountSchema = z.object({
     username: z.string().min(1, 'Username is required'),
     password: z.string().min(8, 'Password must be at least 8 characters'),
-    email: z.string().email('Enter a valid email address').or(z.literal('')),
+    email: z.email('Enter a valid email address').or(z.literal('')),
     phoneNumber: z
         .string()
         .refine(
