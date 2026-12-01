@@ -6,12 +6,12 @@ namespace Identity.Web.Api.Features.UserProfiles.GetDetail
 {
     public sealed class Request
     {
-        public required string UserId { get; set; }
+        public required int UserId { get; set; }
     }
 
     public sealed class Response
     {
-
+        public UserProfileDTO? UserProfileDTO { get; set; }
     }
 
     public sealed class Validator : Validator<Request>

@@ -5,8 +5,5 @@ using System.Threading.Tasks;
 
 namespace Identity.Web.Api.Features.UserProfiles.GetList
 {
-    public class Command
-    {
-
-    }
+    public sealed record Command();
 }

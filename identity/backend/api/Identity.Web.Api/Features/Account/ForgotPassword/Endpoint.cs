@@ -1,12 +1,14 @@
 using FastEndpoints;
 using Identity.Domain.Models;
 using Microsoft.AspNetCore.Identity;
+using Wolverine;
 
 namespace Identity.Web.Api.Features.Account.ForgotPassword
 {
-    public class Endpoint(UserManager<DomainUser> userManager) : Endpoint<Request>
+    public class Endpoint(UserManager<DomainUser> userManager, IMessageBus messageBus) : Endpoint<Request>
     {
         private readonly UserManager<DomainUser> _userManager = userManager;
+        private readonly IMessageBus _messageBus = messageBus;
 
         public override void Configure()
         {
@@ -30,7 +32,8 @@ namespace Identity.Web.Api.Features.Account.ForgotPassword
                 await Send.ResponseAsync("Unable to generate forgot password link.", 400, ct);
                 return;
             }
-            //TODO: Send notification - sms or email or some other means
+
+            var response = await _messageBus.InvokeAsync<Response>(new Command(result), ct);
             //await Send.OkAsync(null, ct);
         }
     }

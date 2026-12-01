@@ -5,8 +5,5 @@ using System.Threading.Tasks;
 
 namespace Identity.Web.Api.Features.Account.ForgotPassword
 {
-    public class Command
-    {
-        
-    }
+    public sealed record Command(string passwordResetToken);
 }

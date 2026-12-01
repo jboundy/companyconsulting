@@ -3,6 +3,8 @@ import { Button, TextField } from '@mui/material';
 import { Controller, useForm, type SubmitHandler } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { apiClient } from '../../../api/apiClient';
+import type { IdentityWebApiFeaturesAccountCreateRequest } from '../../../api/models/index';
 
 const createAccountSchema = z.object({
     username: z.string().min(1, 'Username is required'),
@@ -46,8 +48,20 @@ export default function UserNamePasswordForm() {
         return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
     }
 
-    const onSubmit: SubmitHandler<CreateAccountRequest> = (data) => {
-        console.log(data);
+    const onSubmit: SubmitHandler<CreateAccountRequest> = async (data) => {
+        const request: IdentityWebApiFeaturesAccountCreateRequest = {
+            firstName: data.firstName,
+            lastName: data.lastName,
+            email: data.email,
+            password: data.password,
+            phoneNumber: data.phoneNumber,
+            userName: data.username
+        }
+        const response = await apiClient.account.create.post(request);
+
+        if (!response?.result?.isSuccess) {
+
+        }
     };
 
     return (

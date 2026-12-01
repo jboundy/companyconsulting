@@ -11,7 +11,7 @@ services:
     ports:
       - "5431:5432"
     volumes:
-      - identity_data:/var/lib/postgresql/data
+      - identity_data:/var/lib/postgresql
     networks:
       - app-network
 
@@ -25,7 +25,7 @@ services:
     ports:
       - "5439:5432"
     volumes:
-      - billing_data:/var/lib/postgresql/data
+      - billing_data:/var/lib/postgresql
     networks:
       - app-network
 
@@ -39,7 +39,7 @@ services:
     ports:
       - "5430:5432"
     volumes:
-      - intranet_data:/var/lib/postgresql/data
+      - intranet_data:/var/lib/postgresql
     networks:
       - app-network
 
@@ -53,7 +53,7 @@ services:
     ports:
       - "5436:5432"
     volumes:
-      - payroll_data:/var/lib/postgresql/data
+      - payroll_data:/var/lib/postgresql
     networks:
       - app-network
 
@@ -67,7 +67,7 @@ services:
     ports:
       - "5438:5432"
     volumes:
-      - product_data:/var/lib/postgresql/data
+      - product_data:/var/lib/postgresql
     networks:
       - app-network
 

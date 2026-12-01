@@ -8,6 +8,10 @@ namespace Identity.Web.Api.Features.Account.ForgotPassword
         public required string UserId { get; set; }
     }
 
+    public sealed class Response
+    {
+
+    }
 
     public sealed class Validator : Validator<Request>
     {

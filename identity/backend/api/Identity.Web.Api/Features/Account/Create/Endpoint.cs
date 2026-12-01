@@ -41,12 +41,13 @@ namespace Identity.Web.Api.Features.Account.Create
             }
 
             var userProfileCreateCommand = new UserProfiles.Create.Command(Convert.ToInt32(newUser.Id), req.FirstName, req.LastName);
-            var userProfileCreateResponse = await _messageBus.InvokeAsync<Response>(userProfileCreateCommand, ct);
+            var userProfileCreateResponse = await _messageBus.InvokeAsync<UserProfiles.Create.Response>(userProfileCreateCommand, ct);
 
             if (userProfileCreateResponse?.Result is not { IsSuccess: true })
             {
+                response.Result = userProfileCreateResponse?.Result ?? null;
                 await _userManager.DeleteAsync(newUser);
-                await Send.ResponseAsync(userProfileCreateResponse, 400, ct);
+                await Send.ResponseAsync(response, 400, ct);
                 return;
             }
 
