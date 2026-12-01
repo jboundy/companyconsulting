@@ -6,6 +6,7 @@ import { useTheme } from './theme/ThemeContext';
 import { createAppTheme } from './theme/defaultTheme';
 import MainRoutes from './routes/MainRoutes';
 import { BrowserRouter } from 'react-router-dom';
+import { Toaster } from 'react-hot-toast';
 import './App.css';
 
 function ThemedApp() {
@@ -25,6 +26,7 @@ function ThemedApp() {
 function App() {
   return (
     <ThemeProvider>
+      <Toaster />
       <ThemedApp />
     </ThemeProvider>
   );

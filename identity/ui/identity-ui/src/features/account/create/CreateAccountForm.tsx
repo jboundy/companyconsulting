@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { apiClient } from '../../../api/apiClient';
 import type { IdentityWebApiFeaturesAccountCreateRequest } from '../../../api/models/index';
+import toast, { useToaster } from 'react-hot-toast';
 
 const createAccountSchema = z.object({
     username: z.string().min(1, 'Username is required'),
@@ -60,7 +61,8 @@ export default function UserNamePasswordForm() {
         const response = await apiClient.account.create.post(request);
 
         if (!response?.result?.isSuccess) {
-
+            toast.error(response?.result?.errors ?? "Failed to create account.");
+            return;
         }
     };
 
