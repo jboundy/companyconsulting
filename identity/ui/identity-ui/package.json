@@ -22,10 +22,12 @@
     "@microsoft/kiota-serialization-text": "^1.0.0-preview.115",
     "@mui/icons-material": "^9.6.0",
     "@mui/material": "^9.6.0",
+    "oidc-client-ts": "^3.5.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-hook-form": "^7.92.0",
     "react-hot-toast": "^2.6.1",
+    "react-oidc-context": "^3.3.1",
     "react-router-dom": "^7.18.7",
     "zod": "^4.6.7"
   },
