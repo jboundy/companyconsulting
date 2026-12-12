@@ -82,7 +82,7 @@ namespace OAuth.Server.Tools
                 await _roleManager.CreateAsync(new IdentityRole(adminRole));
             }
 
-            string adminEmail = "admin@example.com";
+            string adminEmail = "admin@test.com";
             var adminUser = await _userManager.FindByEmailAsync(adminEmail);
             if (adminUser == null)
             {

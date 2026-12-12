@@ -4,6 +4,9 @@ import { Controller, useForm, type SubmitHandler } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Google as GoogleIcon, Facebook as FacebookIcon } from '@mui/icons-material';
+import type { IdentityWebApiFeaturesAccountsLoginRequest } from '../../../api/models';
+import { apiClient } from '../../../api/apiClient';
+import toast from 'react-hot-toast';
 
 const loginSchema = z.object({
   username: z.string().min(1, 'Username is required'),
@@ -25,8 +28,17 @@ export default function UserNamePasswordForm() {
     },
   });
 
-  const onSubmit: SubmitHandler<LoginRequest> = (data) => {
-    console.log(data);
+  const onSubmit: SubmitHandler<LoginRequest> = async (data) => {
+    const request: IdentityWebApiFeaturesAccountsLoginRequest = {
+      username: data.username,
+      password: data.password
+    }
+    const response = await apiClient.account.login.post(request);
+
+    if (response?.token == null) {
+      toast.error("Login failed.");
+      return;
+    }
   };
 
   return (

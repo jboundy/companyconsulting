@@ -89,12 +89,29 @@ public class Program
             };
         });
 
+        const string corsPolicyName = "FrontendCors";
+
+        var allowedOrigins = builder.Configuration
+            .GetSection("Cors:AllowedOrigins")
+            .Get<string[]>() ?? ["http://localhost:5173"];
+
+        builder.Services.AddCors(options =>
+        {
+            options.AddPolicy(corsPolicyName, policy =>
+            {
+                policy.WithOrigins(allowedOrigins)
+                      .AllowAnyHeader()
+                      .AllowAnyMethod()
+                      .AllowCredentials();
+            });
+        });
+
         var app = builder.Build();
         if (app.Environment.IsDevelopment())
         {
             app.UseSwaggerGen();
         }
-
+        app.UseCors(corsPolicyName);
         app.UseAuthorization()
             .UseFastEndpoints(c => c.Errors.UseProblemDetails());
         app.UseHttpsRedirection();

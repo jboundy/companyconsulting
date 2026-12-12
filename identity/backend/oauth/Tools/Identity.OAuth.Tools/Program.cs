@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using OAuth.Server.OIDC;
+using OAuth.Server.Stores;
 using OAuth.Server.Tools;
 using OpenIddict.Abstractions;
 
@@ -28,6 +29,9 @@ public class Program
             // Configure identity options if needed (e.g., password policies)
         })
         .AddMartenStores<DomainUser, IdentityRole>()
+        .AddRoles<IdentityRole>()
+        .AddUserStore<UserStore>()
+        .AddRoleStore<RoleStore>()
         .AddDefaultTokenProviders();
 
         services.AddOpenIddict()
