@@ -2,6 +2,7 @@
 
 import type { RouteObject } from 'react-router-dom';
 import { lazy } from 'react';
+import { ProtectedRoute } from '../auth/ProtectedRoute';
 const Login = lazy(() => import('../features/account/login/pages/Login'));
 const CreateAccount = lazy(() => import('../features/account/create/pages/CreateAccount'));
 
@@ -15,7 +16,7 @@ export const AccountRoutes: RouteObject[] = [
       },
       {
         path: 'createAccount',
-        element: <CreateAccount />
+        element: <ProtectedRoute><CreateAccount /></ProtectedRoute>
       }
     ],
   },
