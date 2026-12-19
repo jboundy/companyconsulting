@@ -96,6 +96,14 @@ public class Program
                        .AddDevelopmentSigningCertificate();
             });
 
+        builder.Services.AddRazorPages();
+
+        builder.Services.ConfigureApplicationCookie(options =>
+        {
+            options.LoginPath = "/login";
+            options.Cookie.SameSite = SameSiteMode.Lax;
+        });
+
         builder.Services.AddAuthorization();
 
         builder.Services.AddFastEndpoints(options =>
@@ -114,6 +122,7 @@ public class Program
         app.UseAuthentication();
         app.UseAuthorization();
         app.UseFastEndpoints();
+        app.MapRazorPages();
         app.Run();
     }
 }

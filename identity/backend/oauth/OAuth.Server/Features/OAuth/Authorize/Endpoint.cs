@@ -31,10 +31,12 @@ namespace OAuth.Server.Features.OAuth.Authorize
         {
             var request = HttpContext.GetOpenIddictServerRequest()
                 ?? throw new InvalidOperationException("The OpenID Connect request cannot be retrieved.");
+            var returnUrl = HttpContext.Request.PathBase +
+                        HttpContext.Request.Path +
+                        HttpContext.Request.QueryString;
             var result = await HttpContext.AuthenticateAsync(IdentityConstants.ApplicationScheme);
             if (!result.Succeeded || result.Principal == null)
             {
-                var returnUrl = HttpContext.Request.GetEncodedUrl();
                 await Send.RedirectAsync($"/login?returnUrl={HttpUtility.UrlEncode(returnUrl)}");
                 return;
             }
@@ -42,7 +44,6 @@ namespace OAuth.Server.Features.OAuth.Authorize
             var user = await _userManager.GetUserAsync(result.Principal);
             if (user == null)
             {
-                var returnUrl = HttpContext.Request.GetEncodedUrl();
                 await Send.RedirectAsync($"/login?returnUrl={HttpUtility.UrlEncode(returnUrl)}");
                 return;
             }
@@ -57,8 +58,16 @@ namespace OAuth.Server.Features.OAuth.Authorize
             identity.AddClaim(OpenIddictConstants.Claims.Email, user.Email ?? string.Empty);
             identity.AddClaim(OpenIddictConstants.Claims.Name, user.UserName ?? string.Empty);
 
+            identity.SetDestinations(claim => claim.Type switch
+            {
+                OpenIddictConstants.Claims.Subject or
+                OpenIddictConstants.Claims.Name or
+                OpenIddictConstants.Claims.Email
+                    => [OpenIddictConstants.Destinations.AccessToken, OpenIddictConstants.Destinations.IdentityToken],
+                _ => [OpenIddictConstants.Destinations.AccessToken]
+            });
+            identity.SetScopes(request.GetScopes());
             var claimsPrincipal = new ClaimsPrincipal(identity);
-            claimsPrincipal.SetScopes(request.GetScopes());
             await Send.ResultAsync(Results.SignIn(
                 claimsPrincipal,
                 properties: null,

@@ -1,0 +1,61 @@
+using System.ComponentModel.DataAnnotations;
+using Identity.Domain.Models;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+
+namespace OAuth.Server.Pages;
+
+public sealed class LoginModel(SignInManager<DomainUser> signInManager) : PageModel
+{
+    private readonly SignInManager<DomainUser> _signInManager = signInManager;
+
+    [BindProperty(SupportsGet = true)]
+    public string? ReturnUrl { get; set; }
+
+    [BindProperty]
+    public InputModel Input { get; set; } = new();
+
+    public string? ErrorMessage { get; set; }
+
+    public sealed class InputModel
+    {
+        [Required, EmailAddress]
+        public string Email { get; set; } = string.Empty;
+
+        [Required, DataType(DataType.Password)]
+        public string Password { get; set; } = string.Empty;
+    }
+
+    public void OnGet()
+    {
+        ReturnUrl = NormalizeReturnUrl(ReturnUrl);
+    }
+
+    public async Task<IActionResult> OnPostAsync()
+    {
+        ReturnUrl = NormalizeReturnUrl(ReturnUrl);
+
+        if (!ModelState.IsValid)
+        {
+            return Page();
+        }
+
+        var result = await _signInManager.PasswordSignInAsync(
+            Input.Email,
+            Input.Password,
+            isPersistent: true,
+            lockoutOnFailure: true);
+
+        if (!result.Succeeded)
+        {
+            ErrorMessage = "Invalid username or password.";
+            return Page();
+        }
+
+        return LocalRedirect(ReturnUrl);
+    }
+
+    private static string NormalizeReturnUrl(string? url) =>
+        !string.IsNullOrWhiteSpace(url) && new UrlHelper.IsLocalUrl(url) ? url : "/";
+}
