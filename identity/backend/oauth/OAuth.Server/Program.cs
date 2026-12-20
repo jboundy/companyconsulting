@@ -59,6 +59,17 @@ public class Program
                 facebookOptions.SignInScheme = IdentityConstants.ExternalScheme;
             });
 
+        builder.Services.AddCors(options =>
+        {
+            options.AddDefaultPolicy(policy =>
+            {
+                policy
+                    .WithOrigins("http://localhost:5173") //TODO: fix for prod
+                    .AllowAnyHeader()
+                    .AllowAnyMethod()
+                    .AllowCredentials();
+            });
+        });
 
         builder.Services.AddOpenIddict()
             .AddCore(options =>
@@ -90,7 +101,8 @@ public class Program
                        .EnableAuthorizationEndpointPassthrough()
                        .EnableTokenEndpointPassthrough()
                        .EnableUserInfoEndpointPassthrough()
-                       .EnableEndSessionEndpointPassthrough();
+                       .EnableEndSessionEndpointPassthrough()
+                       .DisableTransportSecurityRequirement(); //TODO: remove this when deployed to production
 
                 options.AddDevelopmentEncryptionCertificate()
                        .AddDevelopmentSigningCertificate();
@@ -119,6 +131,7 @@ public class Program
         }
 
         app.UseHttpsRedirection();
+        app.UseCors();
         app.UseAuthentication();
         app.UseAuthorization();
         app.UseFastEndpoints();

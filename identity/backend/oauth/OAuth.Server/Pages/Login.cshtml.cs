@@ -56,6 +56,17 @@ public sealed class LoginModel(SignInManager<DomainUser> signInManager) : PageMo
         return LocalRedirect(ReturnUrl);
     }
 
-    private static string NormalizeReturnUrl(string? url) =>
-        !string.IsNullOrWhiteSpace(url) && new UrlHelper.IsLocalUrl(url) ? url : "/";
+    private static string NormalizeReturnUrl(string? url)
+    {
+        if (string.IsNullOrWhiteSpace(url))
+            return "/";
+
+        if (url.StartsWith("//") || url.StartsWith("/\\"))
+            return "/";
+
+        if (url.StartsWith("~/"))
+            return url;
+
+        return Uri.TryCreate(url, UriKind.Relative, out _) ? url : "/";
+    }
 }

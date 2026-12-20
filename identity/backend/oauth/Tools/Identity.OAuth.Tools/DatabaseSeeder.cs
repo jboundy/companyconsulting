@@ -23,28 +23,33 @@ namespace OAuth.Server.Tools
             _roleManager = roleManager;
         }
 
-        public async Task SeedAsync()
+        public async Task SeedAsync(CancellationToken cancellationToken = default)
         {
-            if (await _scopeManager.FindByNameAsync("api_scope") == null)
+            await UpsertScopeAsync(new OpenIddictScopeDescriptor
             {
-                await _scopeManager.CreateAsync(new OpenIddictScopeDescriptor
-                {
-                    Name = "api_scope",
-                    DisplayName = "Access to Backend APIs",
-                    Resources = { "resource_server_api" }
-                });
-            }
+                Name = "api_scope",
+                DisplayName = "Access to Backend APIs",
+                Resources = { "resource_server_api" }
+            }, cancellationToken);
 
-            if (await _appManager.FindByClientIdAsync("web-app") == null)
+            await UpsertApplicationAsync(new OpenIddictApplicationDescriptor
             {
-                await _appManager.CreateAsync(new OpenIddictApplicationDescriptor
+                ClientId = "web-app",
+                ClientType = OpenIddictConstants.ClientTypes.Public,
+                DisplayName = "Portal Web Application",
+                RedirectUris =
                 {
-                    ClientId = "web-app",
-                    ClientSecret = "web-app-secret-key-12345",
-                    DisplayName = "Portal Web Application",
-                    RedirectUris = { new Uri("https://localhost:7023/signin-oidc"), new Uri("https://oauth.pstmn.io/v1/callback") },
-                    PostLogoutRedirectUris = { new Uri("https://localhost:7023/signout-callback-oidc") },
-                    Permissions =
+                    new Uri("http://localhost:5173/"),
+                    new Uri("http://localhost:5173/signin-oidc"),
+                    new Uri("https://localhost:7023/signin-oidc"),
+                    new Uri("https://oauth.pstmn.io/v1/callback")
+                },
+                PostLogoutRedirectUris =
+                {
+                    new Uri("http://localhost:5173/"),
+                    new Uri("https://localhost:7023/signout-callback-oidc")
+                },
+                Permissions =
                 {
                     OpenIddictConstants.Permissions.Endpoints.Authorization,
                     OpenIddictConstants.Permissions.Endpoints.Token,
@@ -55,36 +60,37 @@ namespace OAuth.Server.Tools
                     OpenIddictConstants.Permissions.Scopes.Email,
                     OpenIddictConstants.Permissions.Scopes.Profile,
                     OpenIddictConstants.Permissions.Scopes.Roles,
-                    "api_scope"
-                }
-                });
-            }
-
-            if (await _appManager.FindByClientIdAsync("admin") == null)
-            {
-                await _appManager.CreateAsync(new OpenIddictApplicationDescriptor
+                    OpenIddictConstants.Permissions.Prefixes.Scope + "api_scope"
+                },
+                Requirements =
                 {
-                    ClientId = "admin",
-                    ClientSecret = "admin-super-secret-key-9999",
-                    DisplayName = "Admin Worker Service",
-                    Permissions =
+                    OpenIddictConstants.Requirements.Features.ProofKeyForCodeExchange
+                }
+            }, cancellationToken);
+
+            await UpsertApplicationAsync(new OpenIddictApplicationDescriptor
+            {
+                ClientId = "admin",
+                ClientType = OpenIddictConstants.ClientTypes.Confidential,
+                ClientSecret = "admin-super-secret-key-9999",
+                DisplayName = "Admin Worker Service",
+                Permissions =
                 {
                     OpenIddictConstants.Permissions.Endpoints.Token,
                     OpenIddictConstants.Permissions.GrantTypes.ClientCredentials,
-                    "api_scope"
+                    OpenIddictConstants.Permissions.Prefixes.Scope + "api_scope"
                 }
-                });
-            }
+            }, cancellationToken);
 
-            string adminRole = "Administrator";
+            const string adminRole = "Administrator";
             if (!await _roleManager.RoleExistsAsync(adminRole))
             {
                 await _roleManager.CreateAsync(new IdentityRole(adminRole));
             }
 
-            string adminEmail = "admin@test.com";
+            const string adminEmail = "admin@test.com";
             var adminUser = await _userManager.FindByEmailAsync(adminEmail);
-            if (adminUser == null)
+            if (adminUser is null)
             {
                 adminUser = new DomainUser
                 {
@@ -93,11 +99,45 @@ namespace OAuth.Server.Tools
                     EmailConfirmed = true
                 };
 
-                var result = await _userManager.CreateAsync(adminUser, "P@ssword1!");
-                if (result.Succeeded)
+                var createResult = await _userManager.CreateAsync(adminUser, "P@ssword1!");
+                if (createResult.Succeeded)
                 {
                     await _userManager.AddToRoleAsync(adminUser, adminRole);
                 }
+            }
+            else if (!await _userManager.IsInRoleAsync(adminUser, adminRole))
+            {
+                await _userManager.AddToRoleAsync(adminUser, adminRole);
+            }
+        }
+
+        private async Task UpsertScopeAsync(
+            OpenIddictScopeDescriptor descriptor,
+            CancellationToken cancellationToken)
+        {
+            var existing = await _scopeManager.FindByNameAsync(descriptor.Name!, cancellationToken);
+            if (existing is null)
+            {
+                await _scopeManager.CreateAsync(descriptor, cancellationToken);
+            }
+            else
+            {
+                await _scopeManager.UpdateAsync(existing, descriptor, cancellationToken);
+            }
+        }
+
+        private async Task UpsertApplicationAsync(
+            OpenIddictApplicationDescriptor descriptor,
+            CancellationToken cancellationToken)
+        {
+            var existing = await _appManager.FindByClientIdAsync(descriptor.ClientId!, cancellationToken);
+            if (existing is null)
+            {
+                await _appManager.CreateAsync(descriptor, cancellationToken);
+            }
+            else
+            {
+                await _appManager.UpdateAsync(existing, descriptor, cancellationToken);
             }
         }
     }
