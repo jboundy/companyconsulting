@@ -106,6 +106,13 @@ public class Program
 
                 options.AddDevelopmentEncryptionCertificate()
                        .AddDevelopmentSigningCertificate();
+
+                options.RegisterScopes(
+                    OpenIddictConstants.Scopes.Profile,
+                    OpenIddictConstants.Scopes.Email,
+                    OpenIddictConstants.Scopes.Roles,
+                    OpenIddictConstants.Scopes.OfflineAccess, // if using refresh tokens
+                    "api_scope");
             });
 
         builder.Services.AddRazorPages();
@@ -132,6 +139,7 @@ public class Program
 
         app.UseHttpsRedirection();
         app.UseCors();
+        app.UseRouting();
         app.UseAuthentication();
         app.UseAuthorization();
         app.UseFastEndpoints();

@@ -9,14 +9,9 @@ using OpenIddict.Server.AspNetCore;
 
 namespace OAuth.Server.Features.OAuth.Token
 {
-    public class Endpoint : EndpointWithoutRequest
+    public class Endpoint(UserManager<DomainUser> userManager) : EndpointWithoutRequest
     {
-        private readonly UserManager<DomainUser> _userManager;
-
-        public Endpoint(UserManager<DomainUser> userManager)
-        {
-            _userManager = userManager;
-        }
+        private readonly UserManager<DomainUser> _userManager = userManager;
 
         public override void Configure()
         {

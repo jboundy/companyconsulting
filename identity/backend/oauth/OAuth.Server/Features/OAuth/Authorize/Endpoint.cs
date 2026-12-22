@@ -22,8 +22,8 @@ namespace OAuth.Server.Features.OAuth.Authorize
 
         public override void Configure()
         {
-            Get("/connect/authorize");
-            Post("/connect/authorize");
+            Verbs(Http.GET, Http.POST);
+            Routes("/connect/authorize");
             AllowAnonymous();
         }
 

@@ -32,23 +32,73 @@ namespace OAuth.Server.Tools
                 Resources = { "resource_server_api" }
             }, cancellationToken);
 
+            var spaClients = new[]
+            {
+                CreateSpaDescriptor(
+                    clientId: "web-app",
+                    displayName: "Portal Web Application",
+                    redirectUris:
+                    [
+                        "http://localhost:5173/",
+                        "http://localhost:5173/signin-oidc",
+                        "https://localhost:7023/signin-oidc",
+                        "https://oauth.pstmn.io/v1/callback"
+                    ],
+                    postLogoutRedirectUris:
+                    [
+                        "http://localhost:5173/",
+                        "https://localhost:7023/signout-callback-oidc"
+                    ]),
+                CreateSpaDescriptor(
+                    clientId: "identity-app-ui",
+                    displayName: "Identity Web Application",
+                    redirectUris:
+                    [
+                        "http://localhost:5173/",
+                        "http://localhost:5173/signin-oidc",
+                        "https://localhost:7023/signin-oidc",
+                        "https://oauth.pstmn.io/v1/callback"
+                    ],
+                    postLogoutRedirectUris:
+                    [
+                        "http://localhost:5173/",
+                        "https://localhost:7023/signout-callback-oidc"
+                    ])
+            };
+
+            foreach (var descriptor in spaClients)
+            {
+                await UpsertApplicationAsync(descriptor, cancellationToken);
+            }
+
             await UpsertApplicationAsync(new OpenIddictApplicationDescriptor
             {
-                ClientId = "web-app",
+                ClientId = "admin",
+                ClientType = OpenIddictConstants.ClientTypes.Confidential,
+                ClientSecret = "admin-super-secret-key-9999",
+                DisplayName = "Admin Worker Service",
+                Permissions =
+                {
+                    OpenIddictConstants.Permissions.Endpoints.Token,
+                    OpenIddictConstants.Permissions.GrantTypes.ClientCredentials,
+                    OpenIddictConstants.Permissions.Prefixes.Scope + "api_scope"
+                }
+            }, cancellationToken);
+
+            await EnsureAdminUserAsync(cancellationToken);
+        }
+
+        private static OpenIddictApplicationDescriptor CreateSpaDescriptor(
+            string clientId,
+            string displayName,
+            IEnumerable<string> redirectUris,
+            IEnumerable<string> postLogoutRedirectUris)
+        {
+            var descriptor = new OpenIddictApplicationDescriptor
+            {
+                ClientId = clientId,
                 ClientType = OpenIddictConstants.ClientTypes.Public,
-                DisplayName = "Portal Web Application",
-                RedirectUris =
-                {
-                    new Uri("http://localhost:5173/"),
-                    new Uri("http://localhost:5173/signin-oidc"),
-                    new Uri("https://localhost:7023/signin-oidc"),
-                    new Uri("https://oauth.pstmn.io/v1/callback")
-                },
-                PostLogoutRedirectUris =
-                {
-                    new Uri("http://localhost:5173/"),
-                    new Uri("https://localhost:7023/signout-callback-oidc")
-                },
+                DisplayName = displayName,
                 Permissions =
                 {
                     OpenIddictConstants.Permissions.Endpoints.Authorization,
@@ -66,30 +116,39 @@ namespace OAuth.Server.Tools
                 {
                     OpenIddictConstants.Requirements.Features.ProofKeyForCodeExchange
                 }
-            }, cancellationToken);
+            };
 
-            await UpsertApplicationAsync(new OpenIddictApplicationDescriptor
+            foreach (var uri in redirectUris)
             {
-                ClientId = "admin",
-                ClientType = OpenIddictConstants.ClientTypes.Confidential,
-                ClientSecret = "admin-super-secret-key-9999",
-                DisplayName = "Admin Worker Service",
-                Permissions =
-                {
-                    OpenIddictConstants.Permissions.Endpoints.Token,
-                    OpenIddictConstants.Permissions.GrantTypes.ClientCredentials,
-                    OpenIddictConstants.Permissions.Prefixes.Scope + "api_scope"
-                }
-            }, cancellationToken);
+                descriptor.RedirectUris.Add(new Uri(uri));
+            }
+
+            foreach (var uri in postLogoutRedirectUris)
+            {
+                descriptor.PostLogoutRedirectUris.Add(new Uri(uri));
+            }
+
+            return descriptor;
+        }
+
+        private async Task EnsureAdminUserAsync(CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
 
             const string adminRole = "Administrator";
             if (!await _roleManager.RoleExistsAsync(adminRole))
             {
-                await _roleManager.CreateAsync(new IdentityRole(adminRole));
+                var roleResult = await _roleManager.CreateAsync(new IdentityRole(adminRole));
+                if (!roleResult.Succeeded)
+                {
+                    throw new InvalidOperationException(
+                        $"Failed to create role '{adminRole}': {string.Join(", ", roleResult.Errors.Select(e => e.Description))}");
+                }
             }
 
             const string adminEmail = "admin@test.com";
             var adminUser = await _userManager.FindByEmailAsync(adminEmail);
+
             if (adminUser is null)
             {
                 adminUser = new DomainUser
@@ -100,14 +159,21 @@ namespace OAuth.Server.Tools
                 };
 
                 var createResult = await _userManager.CreateAsync(adminUser, "P@ssword1!");
-                if (createResult.Succeeded)
+                if (!createResult.Succeeded)
                 {
-                    await _userManager.AddToRoleAsync(adminUser, adminRole);
+                    throw new InvalidOperationException(
+                        $"Failed to create admin user '{adminEmail}': {string.Join(", ", createResult.Errors.Select(e => e.Description))}");
                 }
             }
-            else if (!await _userManager.IsInRoleAsync(adminUser, adminRole))
+
+            if (!await _userManager.IsInRoleAsync(adminUser, adminRole))
             {
-                await _userManager.AddToRoleAsync(adminUser, adminRole);
+                var roleAssignResult = await _userManager.AddToRoleAsync(adminUser, adminRole);
+                if (!roleAssignResult.Succeeded)
+                {
+                    throw new InvalidOperationException(
+                        $"Failed to assign role '{adminRole}' to '{adminEmail}': {string.Join(", ", roleAssignResult.Errors.Select(e => e.Description))}");
+                }
             }
         }
 

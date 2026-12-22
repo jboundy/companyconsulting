@@ -3,6 +3,8 @@
 @{
     ViewData["Title"] = "Sign in";
 }
+@namespace OAuth.Server.Pages
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
 
 <form method="post">
     @Html.AntiForgeryToken()

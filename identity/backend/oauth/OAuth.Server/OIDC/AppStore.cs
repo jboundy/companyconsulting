@@ -22,7 +22,7 @@ namespace OAuth.Server.OIDC
         {
             await using var session = _store.QuerySession();
             return await session.Query<AppDetail>()
-                .FirstOrDefaultAsync(x => x.Id == identifier, cancellationToken);
+                .FirstOrDefaultAsync(x => x.ClientId == identifier, cancellationToken);
         }
 
         public async ValueTask<AppDetail?> FindByIdAsync(string identifier, CancellationToken cancellationToken)

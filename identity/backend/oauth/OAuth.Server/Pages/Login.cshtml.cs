@@ -35,9 +35,15 @@ public sealed class LoginModel(SignInManager<DomainUser> signInManager) : PageMo
     public async Task<IActionResult> OnPostAsync()
     {
         ReturnUrl = NormalizeReturnUrl(ReturnUrl);
-
+        var rawEmail = Request.Form["Input.Email"].ToString();
+        var rawPassword = Request.Form["Input.Password"].ToString();
         if (!ModelState.IsValid)
         {
+            var errors = ModelState
+        .Where(kvp => kvp.Value?.Errors.Count > 0)
+        .Select(kvp => $"{kvp.Key}: {string.Join(", ", kvp.Value!.Errors.Select(e => e.ErrorMessage))}");
+
+            ErrorMessage = string.Join(" | ", errors);
             return Page();
         }
 
