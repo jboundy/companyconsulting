@@ -2,7 +2,7 @@ import { Button } from '@mui/material';
 import { Google as GoogleIcon, Facebook as FacebookIcon } from '@mui/icons-material';
 import { userManager } from '../../../api/apiClient';
 
-export default function LoginRedirectCard() {
+export default function UserNamePasswordForm() {
   return (
     <div>
       <Button fullWidth variant="contained" onClick={() => void userManager.signinRedirect()}>

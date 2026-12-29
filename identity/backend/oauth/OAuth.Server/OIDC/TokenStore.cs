@@ -30,6 +30,13 @@ namespace OAuth.Server.OIDC
 
         public async ValueTask CreateAsync(TokenDetail token, CancellationToken cancellationToken)
         {
+            ArgumentNullException.ThrowIfNull(token);
+
+            if (string.IsNullOrWhiteSpace(token.Id))
+            {
+                token.Id = Guid.NewGuid().ToString();
+            }
+
             await using var session = _store.LightweightSession();
             session.Store(token);
             await session.SaveChangesAsync(cancellationToken);
@@ -55,7 +62,7 @@ namespace OAuth.Server.OIDC
 
             if (!string.IsNullOrEmpty(client))
             {
-                query = query.Where(x => x.ClientId == client);
+                query = query.Where(x => x.ApplicationId == client || x.ClientId == client);
             }
 
             if (!string.IsNullOrEmpty(status))
@@ -85,7 +92,7 @@ namespace OAuth.Server.OIDC
 
             await using var session = _store.QuerySession();
             var query = session.Query<TokenDetail>()
-                .Where(auth => auth.ApplicationId == identifier)
+                .Where(auth => auth.ApplicationId == identifier || auth.ClientId == identifier)
                 .ToAsyncEnumerable(cancellationToken);
 
             await foreach (var item in query.WithCancellation(cancellationToken))
@@ -120,15 +127,18 @@ namespace OAuth.Server.OIDC
 
         public async ValueTask<TokenDetail?> FindByReferenceIdAsync(string identifier, CancellationToken cancellationToken)
         {
-            if (string.IsNullOrEmpty(identifier))
+            if (string.IsNullOrWhiteSpace(identifier))
             {
                 return null;
             }
 
-            await using var session = _store.QuerySession();
+            var candidates = GetReferenceIdCandidates(identifier);
 
+            await using var session = _store.QuerySession();
             return await session.Query<TokenDetail>()
-                .FirstOrDefaultAsync(token => token.ReferenceId == identifier, cancellationToken);
+               .FirstOrDefaultAsync(
+                   token => token.ReferenceId != null && candidates.Contains(token.ReferenceId),
+                   cancellationToken);
         }
 
         public async IAsyncEnumerable<TokenDetail> FindBySubjectAsync(string subject, [EnumeratorCancellation] CancellationToken cancellationToken)
@@ -268,28 +278,29 @@ namespace OAuth.Server.OIDC
         public async ValueTask<long> PruneAsync(DateTimeOffset threshold, CancellationToken cancellationToken)
         {
             await using var session = _store.LightweightSession();
-            var prunableAuthorizations = await session.Query<TokenDetail>()
-                    .Where(auth => auth.Status == OpenIddictConstants.Statuses.Revoked
-                                || auth.Status == OpenIddictConstants.Statuses.Inactive
-                                || (auth.CreationDate != null && auth.CreationDate <= threshold))
-                    .Select(auth => auth.Id)
-                    .ToListAsync(cancellationToken);
 
-            if (prunableAuthorizations.Count == 0)
+            var prunableIds = await session.Query<TokenDetail>()
+                .Where(token =>
+                    token.Status == OpenIddictConstants.Statuses.Revoked ||
+                    token.Status == OpenIddictConstants.Statuses.Inactive ||
+                    token.Status == OpenIddictConstants.Statuses.Redeemed ||
+                    (token.ExpirationDate != null && token.ExpirationDate <= threshold))
+                .Select(token => token.Id)
+                .ToListAsync(cancellationToken);
+
+            if (prunableIds.Count == 0)
             {
                 return 0;
             }
 
-            foreach (var id in prunableAuthorizations)
+            foreach (var id in prunableIds)
             {
                 session.Delete<TokenDetail>(id);
             }
 
             await session.SaveChangesAsync(cancellationToken);
-
-            return prunableAuthorizations.Count;
+            return prunableIds.Count;
         }
-
         public async ValueTask<long> RevokeAsync(string? subject, string? client, string? status, string? type, CancellationToken cancellationToken)
         {
             await using var session = _store.LightweightSession();
@@ -301,7 +312,7 @@ namespace OAuth.Server.OIDC
 
             if (!string.IsNullOrEmpty(client))
             {
-                query = query.Where(x => x.ClientId == client);
+                query = query.Where(x => x.ApplicationId == client || x.ClientId == client);
             }
 
             if (!string.IsNullOrEmpty(status))
@@ -334,7 +345,7 @@ namespace OAuth.Server.OIDC
         {
             await using var session = _store.LightweightSession();
             var authorizations = await session.Query<TokenDetail>()
-                .Where(auth => auth.ApplicationId == identifier)
+                .Where(auth => auth.ApplicationId == identifier || auth.ClientId == identifier)
                 .ToListAsync(cancellationToken);
 
             if (authorizations.Count == 0)
@@ -467,9 +478,30 @@ namespace OAuth.Server.OIDC
 
         public async ValueTask UpdateAsync(TokenDetail token, CancellationToken cancellationToken)
         {
+            ArgumentNullException.ThrowIfNull(token);
+
+            if (string.IsNullOrWhiteSpace(token.Id))
+            {
+                throw new InvalidOperationException("Cannot update a TokenDetail without an Id.");
+            }
+
             await using var session = _store.LightweightSession();
             session.Store(token);
             await session.SaveChangesAsync(cancellationToken);
+        }
+
+        private static string[] GetReferenceIdCandidates(string identifier)
+        {
+            var base64Url = identifier.TrimEnd('=').Replace('+', '-').Replace('/', '_');
+
+            var standardBase64 = identifier.Replace('-', '+').Replace('_', '/');
+            var mod = standardBase64.Length % 4;
+            if (mod != 0)
+            {
+                standardBase64 = standardBase64.PadRight(standardBase64.Length + (4 - mod), '=');
+            }
+
+            return [identifier, base64Url, standardBase64];
         }
     }
 }

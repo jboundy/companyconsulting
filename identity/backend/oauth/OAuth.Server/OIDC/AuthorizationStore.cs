@@ -29,6 +29,13 @@ namespace OAuth.Server.OIDC
 
         public async ValueTask CreateAsync(AuthorizationDetail authorization, CancellationToken cancellationToken)
         {
+            ArgumentNullException.ThrowIfNull(authorization);
+
+            if (string.IsNullOrWhiteSpace(authorization.Id))
+            {
+                authorization.Id = Guid.NewGuid().ToString();
+            }
+
             await using var session = _store.LightweightSession();
             session.Store(authorization);
             await session.SaveChangesAsync(cancellationToken);
@@ -48,32 +55,26 @@ namespace OAuth.Server.OIDC
             IQueryable<AuthorizationDetail> query = session.Query<AuthorizationDetail>();
 
             if (!string.IsNullOrEmpty(subject))
-            {
                 query = query.Where(x => x.Subject == subject);
-            }
 
             if (!string.IsNullOrEmpty(client))
-            {
                 query = query.Where(x => x.ClientId == client);
-            }
 
             if (!string.IsNullOrEmpty(status))
-            {
                 query = query.Where(x => x.Status == status);
-            }
 
             if (!string.IsNullOrEmpty(type))
-            {
                 query = query.Where(x => x.Type == type);
-            }
 
-            var stream = query.ToAsyncEnumerable(cancellationToken);
+            var hasScopes = scopes.HasValue && !scopes.Value.IsDefaultOrEmpty;
+            var requiredScopes = hasScopes ? scopes!.Value : ImmutableArray<string>.Empty;
 
-            await foreach (var authorization in stream.WithCancellation(cancellationToken))
+            await foreach (var authorization in query.ToAsyncEnumerable(cancellationToken).WithCancellation(cancellationToken))
             {
-                if (scopes.HasValue && !scopes.Value.IsDefaultOrEmpty)
+                if (hasScopes)
                 {
-                    if (authorization.Scopes is null || !scopes.Value.All(s => authorization.Scopes.Contains(s)))
+                    var storedScopes = authorization.Scopes;
+                    if (storedScopes is null || !requiredScopes.All(s => storedScopes.Contains(s, StringComparer.Ordinal)))
                     {
                         continue;
                     }
@@ -88,7 +89,7 @@ namespace OAuth.Server.OIDC
             await using var session = _store.QuerySession();
 
             var stream = session.Query<AuthorizationDetail>()
-                .Where(x => x.ClientId == identifier)
+                .Where(x => x.ApplicationId == identifier || x.ClientId == identifier)
                 .ToAsyncEnumerable(cancellationToken);
 
             await foreach (var authorization in stream.WithCancellation(cancellationToken))
@@ -123,7 +124,7 @@ namespace OAuth.Server.OIDC
 
         public ValueTask<string?> GetApplicationIdAsync(AuthorizationDetail authorization, CancellationToken cancellationToken)
         {
-            return ValueTask.FromResult(authorization.ClientId);
+            return ValueTask.FromResult(authorization.ApplicationId ?? authorization.ClientId);
         }
 
         public async ValueTask<TResult?> GetAsync<TState, TResult>(Func<IQueryable<AuthorizationDetail>, TState, IQueryable<TResult>> query, TState state, CancellationToken cancellationToken)
@@ -220,26 +221,29 @@ namespace OAuth.Server.OIDC
         public async ValueTask<long> PruneAsync(DateTimeOffset threshold, CancellationToken cancellationToken)
         {
             await using var session = _store.LightweightSession();
-            var prunableAuthorizations = await session.Query<AuthorizationDetail>()
-                    .Where(auth => auth.Status == OpenIddictConstants.Statuses.Revoked
-                                || auth.Status == OpenIddictConstants.Statuses.Inactive
-                                || (auth.CreationDate != null && auth.CreationDate <= threshold))
-                    .Select(auth => auth.Id)
-                    .ToListAsync(cancellationToken);
 
-            if (prunableAuthorizations.Count == 0)
+            var prunableIds = await session.Query<AuthorizationDetail>()
+                .Where(auth =>
+                    auth.Status == OpenIddictConstants.Statuses.Revoked ||
+                    auth.Status == OpenIddictConstants.Statuses.Inactive ||
+                    (auth.Status != OpenIddictConstants.Statuses.Valid &&
+                     auth.CreationDate != null &&
+                     auth.CreationDate <= threshold))
+                .Select(auth => auth.Id)
+                .ToListAsync(cancellationToken);
+
+            if (prunableIds.Count == 0)
             {
                 return 0;
             }
 
-            foreach (var id in prunableAuthorizations)
+            foreach (var id in prunableIds)
             {
                 session.Delete<AuthorizationDetail>(id);
             }
 
             await session.SaveChangesAsync(cancellationToken);
-
-            return prunableAuthorizations.Count;
+            return prunableIds.Count;
         }
 
         public async ValueTask<long> RevokeAsync(string? subject, string? client, string? status, string? type, CancellationToken cancellationToken)
@@ -286,7 +290,7 @@ namespace OAuth.Server.OIDC
         {
             await using var session = _store.LightweightSession();
             var authorizations = await session.Query<AuthorizationDetail>()
-                .Where(auth => auth.ClientId == identifier)
+                .Where(auth => auth.ClientId == identifier || auth.ApplicationId == identifier)
                 .ToListAsync(cancellationToken);
 
             if (authorizations.Count == 0)
@@ -330,7 +334,7 @@ namespace OAuth.Server.OIDC
 
         public ValueTask SetApplicationIdAsync(AuthorizationDetail authorization, string? identifier, CancellationToken cancellationToken)
         {
-            authorization.ClientId = identifier;
+            authorization.ApplicationId = identifier;
             return ValueTask.CompletedTask;
         }
 
@@ -372,6 +376,13 @@ namespace OAuth.Server.OIDC
 
         public async ValueTask UpdateAsync(AuthorizationDetail authorization, CancellationToken cancellationToken)
         {
+            ArgumentNullException.ThrowIfNull(authorization);
+
+            if (string.IsNullOrWhiteSpace(authorization.Id))
+            {
+                throw new InvalidOperationException("Cannot update an AuthorizationDetail without an Id.");
+            }
+
             await using var session = _store.LightweightSession();
             session.Store(authorization);
             await session.SaveChangesAsync(cancellationToken);

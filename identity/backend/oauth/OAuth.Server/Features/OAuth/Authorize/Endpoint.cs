@@ -4,21 +4,16 @@ using FastEndpoints;
 using Identity.Domain.Models;
 using Microsoft.AspNetCore;
 using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Http.Extensions;
 using Microsoft.AspNetCore.Identity;
 using OpenIddict.Abstractions;
 using OpenIddict.Server.AspNetCore;
 
 namespace OAuth.Server.Features.OAuth.Authorize
 {
-    public class Endpoint : EndpointWithoutRequest
+    public class Endpoint(UserManager<DomainUser> userManager, IOpenIddictScopeManager scopeManager) : EndpointWithoutRequest
     {
-        private readonly UserManager<DomainUser> _userManager;
-
-        public Endpoint(UserManager<DomainUser> userManager)
-        {
-            _userManager = userManager;
-        }
+        private readonly UserManager<DomainUser> _userManager = userManager;
+        private readonly IOpenIddictScopeManager _scopeManager = scopeManager;
 
         public override void Configure()
         {
@@ -54,18 +49,23 @@ namespace OAuth.Server.Features.OAuth.Authorize
                 nameType: OpenIddictConstants.Claims.Name,
                 roleType: OpenIddictConstants.Claims.Role);
 
-            identity.AddClaim(OpenIddictConstants.Claims.Subject, user.Id);
-            identity.AddClaim(OpenIddictConstants.Claims.Email, user.Email ?? string.Empty);
-            identity.AddClaim(OpenIddictConstants.Claims.Name, user.UserName ?? string.Empty);
+            identity.SetClaim(OpenIddictConstants.Claims.Subject, user.Id);
+            identity.SetClaim(OpenIddictConstants.Claims.Email, user.Email ?? string.Empty);
+            identity.SetClaim(OpenIddictConstants.Claims.Name, user.UserName ?? string.Empty);
 
-            identity.SetDestinations(claim => claim.Type switch
+            identity.SetScopes(request.GetScopes());
+            identity.SetResources(await _scopeManager.ListResourcesAsync(identity.GetScopes(), ct).ToListAsync(ct));
+
+            identity.SetDestinations(static claim => claim.Type switch
             {
-                OpenIddictConstants.Claims.Subject or
-                OpenIddictConstants.Claims.Name or
-                OpenIddictConstants.Claims.Email
-                    => [OpenIddictConstants.Destinations.AccessToken, OpenIddictConstants.Destinations.IdentityToken],
+                OpenIddictConstants.Claims.Subject =>
+                    [OpenIddictConstants.Destinations.AccessToken, OpenIddictConstants.Destinations.IdentityToken],
+                OpenIddictConstants.Claims.Email or OpenIddictConstants.Claims.Name
+                    when claim.Subject!.HasScope(OpenIddictConstants.Scopes.Email) || claim.Subject!.HasScope(OpenIddictConstants.Scopes.Profile) =>
+                    [OpenIddictConstants.Destinations.AccessToken, OpenIddictConstants.Destinations.IdentityToken],
                 _ => [OpenIddictConstants.Destinations.AccessToken]
             });
+
             identity.SetScopes(request.GetScopes());
             var claimsPrincipal = new ClaimsPrincipal(identity);
             await Send.ResultAsync(Results.SignIn(

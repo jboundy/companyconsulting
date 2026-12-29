@@ -17,28 +17,44 @@ public class Program
 
         builder.Host.UseWolverine(opts =>
         {
-            // Enables dynamic runtime compilation
             opts.UseRuntimeCompilation();
         });
 
         builder.Services.AddOpenApi();
-        var connString = builder.Configuration.GetConnectionString("DefaultConnection")!;
+
+        var connString = builder.Configuration.GetConnectionString("DefaultConnection")
+            ?? throw new InvalidOperationException("Missing DefaultConnection connection string.");
 
         builder.Services.AddMarten(options =>
         {
             options.Connection(connString);
+
+            options.Schema.For<TokenDetail>()
+                .Identity(x => x.Id)
+                .Duplicate(x => x.ReferenceId, configure: idx =>
+                {
+                    idx.IsUnique = false;
+                })
+                .Index(x => x.AuthorizationId)
+                .Index(x => x.Subject)
+                .Index(x => x.Status);
+
+            options.Schema.For<AuthorizationDetail>()
+                .Identity(x => x.Id)
+                .Index(x => x.ApplicationId)
+                .Index(x => x.Subject)
+                .Index(x => x.Status);
         });
 
         builder.Services.AddIdentity<DomainUser, IdentityRole>(options =>
         {
-            // Configure password/user requirements if needed
             options.Password = new PasswordOptions
             {
                 RequiredLength = 8
             };
             options.Lockout = new LockoutOptions
             {
-                DefaultLockoutTimeSpan = new TimeSpan(0, 10, 0)
+                DefaultLockoutTimeSpan = TimeSpan.FromMinutes(10)
             };
         })
         .AddRoles<IdentityRole>()
@@ -64,7 +80,7 @@ public class Program
             options.AddDefaultPolicy(policy =>
             {
                 policy
-                    .WithOrigins("http://localhost:5173") //TODO: fix for prod
+                    .WithOrigins("http://localhost:5173") // TODO: fix for prod
                     .AllowAnyHeader()
                     .AllowAnyMethod()
                     .AllowCredentials();
@@ -102,16 +118,19 @@ public class Program
                        .EnableTokenEndpointPassthrough()
                        .EnableUserInfoEndpointPassthrough()
                        .EnableEndSessionEndpointPassthrough()
-                       .DisableTransportSecurityRequirement(); //TODO: remove this when deployed to production
+                       .DisableTransportSecurityRequirement(); // TODO: remove for prod
 
-                options.AddDevelopmentEncryptionCertificate()
-                       .AddDevelopmentSigningCertificate();
+                if (builder.Environment.IsDevelopment())
+                {
+                    options.AddDevelopmentEncryptionCertificate()
+                           .AddDevelopmentSigningCertificate();
+                }
 
                 options.RegisterScopes(
                     OpenIddictConstants.Scopes.Profile,
                     OpenIddictConstants.Scopes.Email,
                     OpenIddictConstants.Scopes.Roles,
-                    OpenIddictConstants.Scopes.OfflineAccess, // if using refresh tokens
+                    OpenIddictConstants.Scopes.OfflineAccess,
                     "api_scope");
             });
 
@@ -127,7 +146,7 @@ public class Program
 
         builder.Services.AddFastEndpoints(options =>
         {
-            options.Assemblies = new[] { typeof(Program).Assembly };
+            options.Assemblies = [typeof(Program).Assembly];
         });
 
         var app = builder.Build();
@@ -137,13 +156,13 @@ public class Program
             app.MapOpenApi();
         }
 
-        app.UseHttpsRedirection();
         app.UseCors();
         app.UseRouting();
         app.UseAuthentication();
         app.UseAuthorization();
         app.UseFastEndpoints();
         app.MapRazorPages();
+
         app.Run();
     }
 }
